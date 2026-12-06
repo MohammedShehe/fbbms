@@ -18,6 +18,7 @@ const NAV = [
   { id: 'refunds', label: 'Refunds & exchanges', icon: 'bi-arrow-return-left', mod: 'refunds', any: ['sales.refund', 'sales.view_all'] },
   { id: 'customers', label: 'Customers', icon: 'bi-people', mod: 'customers', any: ['customers.view', 'customers.manage', 'reports.view'] },
   { id: 'orders', label: 'Website orders', icon: 'bi-globe2', perm: 'orders.view', badge: true },
+  { id: 'announcements', label: 'Announcements & offers', icon: 'bi-megaphone-fill', mod: 'announcements', site: true, perm: 'announcements.manage' },
   { group: 'Barber shop', mod: 'barber' },
   { id: 'appointments', label: 'Queue & appointments', icon: 'bi-calendar2-check-fill', mod: 'barber', any: ['appointments.manage', 'services.manage', 'sales.create'] },
   { id: 'services', label: 'Services & prices', icon: 'bi-scissors', mod: 'barber', any: ['services.manage', 'appointments.manage'] },
@@ -91,7 +92,8 @@ ctx.applyLanguage = function () {
 
 const modOn = n => !n.mod || n.dev || !ctx.biz || (n.mod === '_group' ? !!ctx.biz.group_id : ctx.biz.modules ? ctx.biz.modules[n.mod] !== false : true);
 const hidden = n => !!(ctx.biz && n.id && ((ctx.biz.settings || {}).hide_nav || []).includes(n.id));
-const allowed = n => n.group ? true : !modOn(n) || hidden(n) ? false : n.dev ? ctx.isDev : n.superOnly ? ctx.isSuper : n.perm ? ctx.can(n.perm) : n.any ? ctx.canAny(n.any) : true;
+const siteOk = n => !n.site || !ctx.biz || !!(ctx.biz.settings || {}).has_website;
+const allowed = n => n.group ? true : !modOn(n) || hidden(n) || !siteOk(n) ? false : n.dev ? ctx.isDev : n.superOnly ? ctx.isSuper : n.perm ? ctx.can(n.perm) : n.any ? ctx.canAny(n.any) : true;
 const needsBiz = id => !id.startsWith('dev-');
 
 /* ---------------- boot ---------------- */

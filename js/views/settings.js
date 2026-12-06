@@ -19,7 +19,7 @@ export async function render(el, ctx) {
   const num_ = (id, label, val, hint = '', col = 'col-md-6', step = '1') => `<div class="${col}"><label class="form-label">${label}</label><input type="number" min="0" step="${step}" class="form-control" id="${id}" value="${esc(val ?? '')}">${hint ? `<div class="small muted">${hint}</div>` : ''}</div>`;
   const zones = (typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['Africa/Dar_es_Salaam', 'Africa/Nairobi', 'Africa/Kampala', 'Africa/Lagos', 'Africa/Johannesburg', 'Europe/London', 'Asia/Dubai', 'Asia/Kolkata', 'America/New_York', 'UTC']);
   const tzCur = S.timezone || ctx.biz.timezone || 'Africa/Dar_es_Salaam'; if (!zones.includes(tzCur)) zones.unshift(tzCur);
-  const mods = ctx.biz.modules || {}; const MODN = { suppliers: 'Suppliers & purchase orders', customers: 'Customers & loyalty', refunds: 'Refunds & exchanges', cash: 'Cash management', finance: 'Finance & tax reports', health: 'Business Health Monitor', alerts: 'Alerts & summaries', ai: 'AI assistant', public_api: 'Public API & webhooks' };
+  const mods = ctx.biz.modules || {}; const MODN = { suppliers: 'Suppliers & purchase orders', customers: 'Customers & loyalty', refunds: 'Refunds & exchanges', cash: 'Cash management', finance: 'Finance & tax reports', health: 'Business Health Monitor', alerts: 'Alerts & summaries', ai: 'AI assistant', announcements: 'Website announcements & offers', public_api: 'Public API & webhooks' };
   const cur = ctx.biz.currency;
   const extra = `<div class="row g-3 mt-0">
   <div class="col-lg-6"><div class="fb-card h-100"><h3>Region</h3><div class="card-sub">Time zone and date format used for reports, closing times and daily summaries</div><div class="row g-3">
