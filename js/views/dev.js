@@ -12,6 +12,7 @@ const openBiz = id => { session.biz = id; location.hash = '#/dashboard'; locatio
 let charts = [];
 
 export const views = {
+  season: async (el, ctx) => (await import('./dev-season.js')).render(el, ctx),
   async overview(el, ctx) {
     const g = greeting(ctx.profile.name);
     el.innerHTML = `<div class="hero"><h1>${esc(g.title)}</h1><p>Developer console — every business on FBBMS at a glance.</p></div><div id="o">${skeleton(5, 70)}</div>`;

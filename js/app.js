@@ -19,6 +19,7 @@ const NAV = [
   { id: 'customers', label: 'Customers', icon: 'bi-people', mod: 'customers', any: ['customers.view', 'customers.manage', 'reports.view'] },
   { id: 'orders', label: 'Website orders', icon: 'bi-globe2', perm: 'orders.view', badge: true },
   { id: 'announcements', label: 'Announcements & offers', icon: 'bi-megaphone-fill', mod: 'announcements', site: true, perm: 'announcements.manage' },
+  { id: 'season', label: 'Website theme', icon: 'bi-snow2', site: true, perm: 'theme.manage' },
   { group: 'Barber shop', mod: 'barber' },
   { id: 'appointments', label: 'Queue & appointments', icon: 'bi-calendar2-check-fill', mod: 'barber', any: ['appointments.manage', 'services.manage', 'sales.create'] },
   { id: 'services', label: 'Services & prices', icon: 'bi-scissors', mod: 'barber', any: ['services.manage', 'appointments.manage'] },
@@ -64,8 +65,21 @@ const NAV = [
   { id: 'dev-system', label: 'System & backups', icon: 'bi-hdd-stack-fill', dev: true },
   { id: 'dev-security', label: 'Security & sessions', icon: 'bi-shield-lock-fill', dev: true },
   { id: 'dev-theme', label: 'Platform theme', icon: 'bi-palette-fill', dev: true },
+  { id: 'dev-season', label: 'Seasonal themes', icon: 'bi-snow2', dev: true },
   { id: 'dev-audit', label: 'Global audit', icon: 'bi-journal-text', dev: true }
 ];
+
+/* ---------------- seasonal theme (Normal / Winter / Christmas & New Year), chosen by the Developer ---------------- */
+const FS = window.FBSeason;
+if (FS) {
+  FS.configure({ mode: 'app', zIndex: 1032, header: '.topbar', logos: ['.sidebar .brand .logo-anim'], cacheKey: 'fbs_app', name: 'FBBMS' });
+  const c = FS.cached(); if (c) FS.set(c); // paint the last known look immediately, then confirm with the server
+}
+async function refreshSeason() {
+  if (!FS) return; try { const t = await get('/auth/theme'); ctx.platformTheme = { ...(ctx.platformTheme || {}), ...t }; FS.configure({ name: t.name || 'FBBMS' }); FS.set(t.season || 'normal'); } catch (_) { /* offline: keep the current look */ }
+}
+const fxBtnSync = () => { const b = document.getElementById('fxBtn'); if (!b || !FS) return; const on = FS.get() !== 'normal'; b.classList.toggle('d-none', !on); if (on) { const fx = FS.fxEnabled(); b.querySelector('i').className = 'bi ' + (FS.get() === 'winter' ? 'bi-snow2' : 'bi-tree-fill') + (fx ? '' : ' opacity-50'); b.title = fx ? 'Seasonal effects: on (click to switch off)' : 'Seasonal effects: off (click to switch on)'; b.setAttribute('aria-pressed', String(fx)); } };
+if (FS) { FS.onChange(fxBtnSync); const b = document.getElementById('fxBtn'); if (b) b.onclick = () => FS.toggleFx(); setInterval(refreshSeason, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSeason(); }); }
 
 export const ctx = {
   profile: null, biz: null, role: null, perms: new Set(), isDev: false, isSuper: false, listeners: new Map(), badge: 0, alerts: 0, notifs: [], unread: 0,
@@ -100,7 +114,7 @@ const needsBiz = id => !id.startsWith('dev-');
 (async function boot() {
   try {
     const [profile, theme] = await Promise.all([get('/auth/me'), get('/auth/theme').catch(() => null)]);
-    ctx.profile = profile; ctx.isDev = profile.is_developer; ctx.platformTheme = theme;
+    ctx.profile = profile; ctx.isDev = profile.is_developer; ctx.platformTheme = theme; if (FS && theme) { FS.configure({ name: theme.name || 'FBBMS' }); FS.set(theme.season || 'normal'); }
     const ids = profile.memberships.map(m => m.business.id);
     if (!ids.includes(session.biz)) session.biz = ids[0] || null;
     if (!ids.length && !ctx.isDev) { document.body.innerHTML = '<div class="auth"><div class="auth-card text-center"><h4>No business assigned</h4><p class="muted">Your account is not linked to any shop yet. Ask your Super Admin or the Developer to add you.</p><button class="btn btn-fb" onclick="localStorage.clear();location.href=\'index.html\'">Sign out</button></div></div>'; return; }
@@ -145,6 +159,7 @@ function renderBrand() {
   const imgStyle = custom ? ' style="width:auto;height:auto;max-width:150px;max-height:96px"' : '';
   $('#brand').innerHTML = `<div class="logo-anim glow" style="${w}--logo-mask:url(${new URL(logoSrc, location.href).href})"><img src="${esc(logoSrc)}" alt="${esc(b ? b.short_name : 'FBBMS')}"${imgStyle} ${FALLBACK}></div>
     <div><div class="brand-name">${esc(b ? b.short_name : 'FBBMS')}</div><div class="brand-sub">${esc(b ? (b.tagline || 'Management') : 'Developer console')}</div></div>`;
+  if (FS) setTimeout(() => FS.refresh(), 60);
 }
 
 function renderBizSwitch() {
@@ -232,7 +247,7 @@ function openStream() {
   es = new EventSource(streamUrl());
   es.addEventListener('hello', () => setLive(true));
   es.onerror = () => setLive(false);
-  const evs = ['notification', 'sale.new', 'sale.voided', 'order.new', 'order.updated', 'product.changed', 'stock.low', 'expense.new', 'appointment.changed', 'booking.changed', 'vehicle.changed', 'settings.changed', 'billing.changed', 'billing.prompt'];
+  const evs = ['notification', 'sale.new', 'sale.voided', 'order.new', 'order.updated', 'product.changed', 'stock.low', 'expense.new', 'appointment.changed', 'booking.changed', 'vehicle.changed', 'settings.changed', 'billing.changed', 'billing.prompt', 'season.changed'];
   evs.forEach(ev => es.addEventListener(ev, m => { let d = {}; try { d = JSON.parse(m.data); } catch (_) {} onLive(ev, d); }));
 }
 function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.type = 'sine'; o.frequency.value = 880; g.gain.setValueAtTime(.001, a.currentTime); g.gain.exponentialRampToValueAtTime(.2, a.currentTime + .02); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .5); o.start(); o.stop(a.currentTime + .5); } catch (_) {} }
@@ -246,6 +261,7 @@ function onLive(ev, d) {
   else if (ev === 'notification') { const k = d.severity === 'critical' ? 'error' : d.severity === 'warn' ? 'warn' : 'info'; if (d.severity !== 'info') toast(k, d.title, d.body || '', 8000); notify('bi-bell', d.title, d.body || '', d.severity === 'info' ? 'info' : 'warn'); ctx.alerts++; renderNav(); }
   else if (ev === 'order.updated') ctx.refreshBadge();
   else if (ev === 'settings.changed') get('/b/business').then(b => { ctx.biz = b; setBillingFromBusiness(ctx, b.billing); ctx.refreshBrand(); ctx.applyLanguage(); });
+  else if (ev === 'season.changed') { refreshSeason().then(() => { const k = FS && FS.get(); if (k && k !== 'normal') toast('info', k === 'winter' ? '❄️ Winter look is on' : '🎄 Festive look is on', 'FBBMS has a new seasonal look. Use the button at the top to switch the effects off.', 7000); else toast('info', 'Back to the normal look', 'The seasonal theme has ended.', 5000); }); }
   else if (ev === 'billing.changed') { refreshBilling().then(b => { if (!b) return; if (d.status === 'completed' && !mine) toast('success', 'Subscription renewed', 'Your shop is fully unlocked.'); else if (d.status === 'locked') toast('error', 'Read-only mode', 'Your subscription has ended. Renew to continue.', 9000); }); }
   else if (ev === 'billing.prompt' && ctx.isSuper && !ctx.isDev) { toast('warn', 'Approve your renewal', 'A payment request was sent to your phone. Enter your PIN to confirm.', 12000); beep(); if (d.payment_id) payModal({ plan: { key: 'monthly', price: 0, days: 30 }, follow: d.payment_id }); }
   ctx.emit(ev, d);

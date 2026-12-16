@@ -1,0 +1,57 @@
+/* FBBMS seasonal looks (Normal · Winter · Christmas & New Year).
+   Normal = no rules here at all, so the system looks exactly as before. Chosen by the Developer in
+   "Seasonal themes"; js/season.js sets <html data-season="winter|christmas">. Only colours and decorations change. */
+
+/* ───────────── WINTER ───────────── */
+html[data-season="winter"]{--primary:#7cc8ff!important;--accent:#d6efff!important;--on-primary:#06223a!important;
+  --lx-em:#9fdcff!important;--lx-vi:#5aa9e6!important;--lx-am:#e3f4ff!important;
+  --bg:#08111d;--bg2:#0c1727;--surface:#101e31;--surface2:#15263d;--surface3:#1d3250;--text:#eaf4ff;--muted:#93a9c2;--border:rgba(160,205,255,.13);--border2:rgba(160,205,255,.24);--info:#6fc3ff}
+html[data-season="winter"][data-theme="light"]{--primary:#1f7ac2!important;--accent:#6bb8ea!important;--on-primary:#ffffff!important;
+  --bg:#eaf3fb;--bg2:#e0edf8;--surface:#ffffff;--surface2:#f1f7fd;--surface3:#dde9f5;--text:#12263a;--muted:#587089;--border:rgba(30,80,130,.11);--border2:rgba(30,80,130,.2);--shadow:0 10px 30px rgba(40,90,150,.13)}
+html[data-season="winter"] .topbar{border-bottom-color:rgba(190,225,255,.35)}
+html[data-season="winter"] .sidebar{background:linear-gradient(180deg,var(--surface),var(--bg2)),radial-gradient(160px 90px at 50% 0,rgba(200,235,255,.18),transparent)}
+html[data-season="winter"] .fb-card,html[data-season="winter"] .stat{box-shadow:0 0 0 1px rgba(190,225,255,.05),var(--shadow)}
+
+/* ───────────── CHRISTMAS & NEW YEAR ───────────── */
+html[data-season="christmas"]{--primary:#e63946!important;--accent:#ffd166!important;--on-primary:#ffffff!important;
+  --lx-em:#2fbf71!important;--lx-vi:#e63946!important;--lx-am:#ffd166!important;
+  --bg:#0e090a;--bg2:#140c0d;--surface:#1a1011;--surface2:#221415;--surface3:#2e1c1e;--text:#fff3ea;--muted:#bfa39a;--border:rgba(255,205,175,.10);--border2:rgba(255,205,175,.2)}
+html[data-season="christmas"][data-theme="light"]{--primary:#c62832!important;--accent:#2a8a57!important;--on-primary:#ffffff!important;
+  --bg:#fbf3ee;--bg2:#f6ebe4;--surface:#ffffff;--surface2:#fdf6f1;--surface3:#f1e3da;--text:#2a1517;--muted:#7a5d58;--border:rgba(90,40,30,.1);--border2:rgba(90,40,30,.18);--shadow:0 10px 30px rgba(120,50,40,.12)}
+/* candy-cane stripe under the top bar */
+html[data-season="christmas"] .topbar{border-bottom-color:transparent}
+html[data-season="christmas"] .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;background:repeating-linear-gradient(-45deg,#e63946 0 7px,#fff 7px 14px);opacity:.9}
+html[data-season="christmas"] .sidebar{background:linear-gradient(180deg,var(--surface),var(--bg2)),radial-gradient(180px 90px at 50% 0,rgba(230,57,70,.22),transparent)}
+html[data-season="christmas"] .btn-fb{background:linear-gradient(135deg,#b3202b,#e63946 55%,#ff6b75);color:#fff}
+html[data-season="christmas"] .nav-item.active{color:var(--accent)}
+html[data-season="christmas"] .nav-item.active::before{background:linear-gradient(180deg,#e63946,#2fbf71)}
+
+/* the little greeting card sits above the mobile bottom bar */
+@media(max-width:991.98px){:root{--fbs-bottom:88px}}
+
+/* sign-in page: keep the language button clear of the hanging lights */
+html[data-season] .lx-lang{top:50px}
+
+/* ───────────── theme chooser cards (Developer "Seasonal themes" and business "Website theme") ───────────── */
+.ss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.ss-opt{position:relative;display:flex;flex-direction:column;text-align:left;padding:0;border-radius:18px;border:2px solid var(--border2);background:var(--surface2);color:var(--text);overflow:hidden;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.ss-opt:hover:not(:disabled){transform:translateY(-3px);box-shadow:var(--shadow)}.ss-opt:disabled{opacity:.6;cursor:not-allowed}
+.ss-opt.on{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 25%,transparent)}
+.ss-scene{position:relative;height:104px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#1b1b23,#2a2418)}
+.ss-opt.inherit .ss-scene{background:linear-gradient(135deg,#232733,#2f3a52)}
+.ss-opt.winter .ss-scene{background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.9) 0 1.5px,transparent 2.5px) 0 0/34px 30px,radial-gradient(circle at 70% 60%,rgba(255,255,255,.7) 0 1.2px,transparent 2px) 0 0/27px 25px,linear-gradient(160deg,#0b1a30,#1f4a78)}
+.ss-opt.christmas .ss-scene{background:linear-gradient(160deg,#4a0f16,#13402a)}
+.ss-ico{position:relative;font-size:2.4rem;color:#fff;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}.ss-opt.normal .ss-ico{color:var(--accent,#f1d98a)}.ss-opt.christmas .ss-ico{color:#ffd166}
+.ss-ice{position:absolute;left:0;right:0;top:0;height:20px;background:linear-gradient(#fff,#fff) 0 0/100% 4px no-repeat;-webkit-mask:linear-gradient(90deg,transparent 0 3%,#000 3% 5%,transparent 5% 9%,#000 9% 10.5%,transparent 10.5% 16%,#000 16% 19%,transparent 19% 25%,#000 25% 27%,transparent 27% 33%,#000 33% 36%,transparent 36% 42%,#000 42% 43.5%,transparent 43.5% 50%,#000 50% 53%,transparent 53% 60%,#000 60% 62%,transparent 62% 70%,#000 70% 73%,transparent 73% 80%,#000 80% 81.5%,transparent 81.5% 90%,#000 90% 93%,transparent 93%);background:linear-gradient(#fff,rgba(190,225,255,.5))}
+.ss-lights{position:absolute;left:0;right:0;top:-2px;height:22px;display:flex;justify-content:space-around;border-top:3px solid #1f6e3d}.ss-lights i{width:9px;height:12px;border-radius:50% 50% 55% 55%;margin-top:3px;animation:ssTw 1.8s ease-in-out infinite}
+.ss-lights i:nth-child(4n+1){background:#ff3b3b;box-shadow:0 0 9px #ff3b3b}.ss-lights i:nth-child(4n+2){background:#ffc83d;box-shadow:0 0 9px #ffc83d;animation-delay:-.5s}.ss-lights i:nth-child(4n+3){background:#38d66b;box-shadow:0 0 9px #38d66b;animation-delay:-1s}.ss-lights i:nth-child(4n){background:#3aa0ff;box-shadow:0 0 9px #3aa0ff;animation-delay:-1.4s}
+@keyframes ssTw{50%{opacity:.4}}
+.ss-body{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px;font-size:.84rem}.ss-body b{font-size:1rem}.ss-body>span:not(.ss-chips){color:var(--muted);line-height:1.45}
+.ss-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}.ss-chips em{font-style:normal;font-size:.68rem;padding:2px 9px;border-radius:99px;background:var(--surface3);color:var(--muted)}
+.ss-tick{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;display:none;place-items:center;background:var(--primary);color:var(--on-primary);font-size:.95rem}.ss-opt.on .ss-tick{display:grid}
+.ss-status{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1px solid var(--border2);background:var(--surface);margin-bottom:16px}.ss-status>i{font-size:1.7rem;color:var(--primary)}
+
+/* room for the hanging lights / icicles so they never sit on top of page titles */
+html[data-season="christmas"] .content{padding-top:50px}
+html[data-season="winter"] .content{padding-top:40px}
+@media(max-width:991.98px){html[data-season="christmas"] .content{padding-top:44px}html[data-season="winter"] .content{padding-top:36px}}

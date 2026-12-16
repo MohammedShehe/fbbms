@@ -12,7 +12,8 @@ $('#yr').textContent = new Date().getFullYear();
 if (session.token) location.replace('app.html');
 if (new URLSearchParams(location.search).has('expired')) showErr('Your session ended. Please sign in again.');
 
-api('/auth/theme', { auth: false }).then(t => { applyTheme(t); $('#platName').textContent = t.name || 'FBBMS'; platformLang = t.default_language; if (localStorage.getItem('fbbms_lang') === null && setResolved(resolve({ platform: t.default_language }))) location.reload(); }).catch(() => {});
+if (window.FBSeason) { FBSeason.configure({ mode: 'app', zIndex: 60, header: '', logos: ['.lx-mark'], cacheKey: 'fbs_app', name: 'FBBMS' }); const c = FBSeason.cached(); if (c) FBSeason.set(c); }
+api('/auth/theme', { auth: false }).then(t => { applyTheme(t); if (window.FBSeason) { FBSeason.configure({ name: t.name || 'FBBMS' }); FBSeason.set(t.season || 'normal'); } $('#platName').textContent = t.name || 'FBBMS'; platformLang = t.default_language; if (localStorage.getItem('fbbms_lang') === null && setResolved(resolve({ platform: t.default_language }))) location.reload(); }).catch(() => {});
 
 function showErr(m, n = '') { const b = $('#err' + n); $('#errText' + n).textContent = m; b.classList.remove('d-none'); b.setAttribute('role','alert'); shake(n ? $('#stepOtp') : $('#loginForm')); }
 function hideErr() { $('#err').classList.add('d-none'); $('#err2').classList.add('d-none'); }
