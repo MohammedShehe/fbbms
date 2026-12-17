@@ -1,7 +1,7 @@
 import { get } from '../api.js';
 import { esc, money, num, fmtDate, openModal, fail, empty, skeleton, debounce, pager, pill, thumb, downloadCSV } from '../ui.js';
 import { time12, waLink } from './_kit.js';
-import { BK, statusPill, bookingForm, bookingDetail, vehName } from './_rental.js';
+import { BK, statusPill, bookingForm, bookingDetail, vehName, isHalf } from './_rental.js';
 
 export async function render(el, ctx) {
   const st = { scope: 'upcoming', q: '', page: 1, limit: 25, unpaid: '' }; const canBook = ctx.can('bookings.manage'); let last = null;
@@ -11,7 +11,7 @@ export async function render(el, ctx) {
   const $ = s => el.querySelector(s);
   const load = async () => {
     $('#r').innerHTML = `<tr><td colspan="7">${skeleton(5, 28)}</td></tr>`;
-    try { last = await get('/b/rentals/bookings', st); $('#r').innerHTML = last.rows.length ? last.rows.map(b => `<tr data-id="${b.id}" style="cursor:pointer"><td data-label="Booking"><b>${esc(b.booking_no)}</b></td><td data-label="Vehicle">${esc(b.make)} ${esc(b.model)}<br><small class="muted">${esc(b.plate)}</small></td><td data-label="Customer">${esc(b.customer_name)}<br><small class="muted">${esc(b.customer_phone)}</small></td><td data-label="Dates">${fmtDate(b.pickup_date)} ${time12(b.pickup_time)}<br><small class="muted">→ ${fmtDate(b.return_date)} ${time12(b.return_time)} · ${b.days}d</small></td><td data-label="Status">${statusPill(b)}</td><td data-label="Total" class="num">${money(b.total)}</td><td data-label="Balance" class="num" style="color:${b.balance > 0 ? 'var(--danger)' : 'inherit'}">${b.balance > 0 ? money(b.balance) : '—'}</td></tr>`).join('') : `<tr><td colspan="7">${empty('bi-journal-x', 'No bookings here', canBook ? 'Create a booking to get started.' : '')}</td></tr>`;
+    try { last = await get('/b/rentals/bookings', st); $('#r').innerHTML = last.rows.length ? last.rows.map(b => `<tr data-id="${b.id}" style="cursor:pointer"><td data-label="Booking"><b>${esc(b.booking_no)}</b></td><td data-label="Vehicle">${esc(b.make)} ${esc(b.model)}<br><small class="muted">${esc(b.plate)}</small></td><td data-label="Customer">${esc(b.customer_name)}<br><small class="muted">${esc(b.customer_phone)}</small></td><td data-label="Dates">${fmtDate(b.pickup_date)} ${time12(b.pickup_time)}<br><small class="muted">→ ${fmtDate(b.return_date)} ${time12(b.return_time)} · ${isHalf(b) ? 'half day' : b.days + 'd'}</small></td><td data-label="Status">${statusPill(b)}</td><td data-label="Total" class="num">${money(b.total)}</td><td data-label="Balance" class="num" style="color:${b.balance > 0 ? 'var(--danger)' : 'inherit'}">${b.balance > 0 ? money(b.balance) : '—'}</td></tr>`).join('') : `<tr><td colspan="7">${empty('bi-journal-x', 'No bookings here', canBook ? 'Create a booking to get started.' : '')}</td></tr>`;
       $('#r').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => bookingDetail(ctx, Number(tr.dataset.id), load)); pager($('#pg'), last, p => { st.page = p; load(); });
     } catch (e) { $('#r').innerHTML = `<tr><td colspan="7">${empty('bi-exclamation-triangle', 'Could not load', e.message)}</td></tr>`; }
   };

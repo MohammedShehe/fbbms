@@ -222,3 +222,9 @@ button[aria-busy=true] .spinner-border{vertical-align:-.12em}
 .logo-preview-row .lp.dark{background:#0c0c0f}.logo-preview-row .lp.light{background:#fff}
 .logo-preview-row .lp img{max-width:80%;max-height:80%;object-fit:contain}
 @media(prefers-reduced-motion:reduce){.logo-drop{transition:none}}
+
+/* Vehicle photos: one fixed 16:10 frame on every screen size; the picture fills it (cropped, never stretched or overflowing). */
+.veh-photo{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;background:rgba(128,128,128,.12);display:grid;place-items:center;color:var(--muted);font-size:2.6rem}
+.veh-photo img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center;display:block}
+.veh-card .veh-price{line-height:1.2}
+.veh-more>summary{cursor:pointer;user-select:none}
