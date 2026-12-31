@@ -328,15 +328,28 @@ views.billing = devBilling;
 
 /* ---------------- dedicated Maintenance control centre ---------------- */
   views.maintenance = async function(el, ctx) {
-    el.innerHTML = `<div class="page-head"><div><h1><i class="bi bi-cone-striped me-2"></i>Maintenance</h1><p>Schedule platform maintenance, choose who is paused, and reassure users that their data stays safe.</p></div><button class="btn btn-soft" id="rf"><i class="bi bi-arrow-repeat me-1"></i>Refresh</button></div><div id="o">${skeleton(5, 70)}</div>`;
+    // Extra top padding so the seasonal garland does not cover the page title
+    el.innerHTML = `<div class="page-head" style="padding-top:max(12px,env(safe-area-inset-top))"><div><h1><i class="bi bi-cone-striped me-2"></i>Maintenance</h1><p>Schedule platform maintenance, choose who is paused, and reassure users that their data stays safe.</p></div><button class="btn btn-soft" id="rf"><i class="bi bi-arrow-repeat me-1"></i>Refresh</button></div><div id="o">${skeleton(5, 70)}</div>`;
     const $ = s => el.querySelector(s);
     const toLocalInput = iso => {
       if (!iso) return '';
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return '';
+      // Reject obvious sentinel / epoch-ish values that look like "00:00 empty"
+      if (d.getTime() < 86400000) return '';
       const pad = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     };
+    const readLocal = id => {
+      const v = $(id).value;
+      if (!v) return null;
+      const d = new Date(v);
+      if (Number.isNaN(d.getTime())) return null;
+      return d.toISOString();
+    };
+    const tzLabel = (() => {
+      try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time'; } catch { return 'local time'; }
+    })();
     const load = async () => {
       let p, st;
       try {
@@ -345,25 +358,26 @@ views.billing = devBilling;
       } catch (e) { el.querySelector('#o').innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`; return; }
       const active = st ? st.active : !!p.maintenance;
       const statusBanner = active
-        ? `<div class="alert alert-warning d-flex align-items-start gap-2"><i class="bi bi-cone-striped fs-4"></i><div><b>Maintenance is currently ACTIVE.</b><div class="small mt-1">${esc(p.maintenance_message || '')}</div>${p.stop_admins ? '<div class="small">Shop users &amp; admins (except Developers) see the maintenance window.</div>' : ''}${p.stop_websites ? '<div class="small">Public websites &amp; API are paused.</div>' : ''}</div></div>`
+        ? `<div class="alert alert-warning d-flex align-items-start gap-2"><i class="bi bi-cone-striped fs-4"></i><div><b>Maintenance is currently ACTIVE.</b><div class="small mt-1">${esc(p.maintenance_message || '')}</div>${p.stop_admins !== false ? '<div class="small">Shop users &amp; admins (except Developers) see the maintenance window.</div>' : ''}${p.stop_websites !== false ? '<div class="small">Public websites &amp; API are paused.</div>' : ''}</div></div>`
         : `<div class="alert alert-success d-flex align-items-start gap-2"><i class="bi bi-check-circle fs-4"></i><div><b>Platform is live.</b> No maintenance window is showing to users.</div></div>`;
       el.querySelector('#o').innerHTML = `${statusBanner}
         <div class="row g-3">
           <div class="col-lg-7">
             <div class="fb-card">
               <h3>Schedule &amp; message</h3>
-              <div class="card-sub">Set a window or switch on immediately. Users are never logged out — they only see the maintenance screen until you finish.</div>
+              <div class="card-sub">Times use your browser timezone (<b>${esc(tzLabel)}</b>). Leave schedule empty to start/stop only with the switch. Users are never logged out.</div>
               <div class="row g-3">
                 <div class="col-12">
                   <div class="form-check form-switch mb-2">
                     <input class="form-check-input" type="checkbox" id="mm-on" ${p.maintenance ? 'checked' : ''}>
                     <label class="form-check-label fw-semibold" for="mm-on">Maintenance mode enabled</label>
                   </div>
-                  <div class="small muted">When enabled (or during a schedule window), the rules below apply.</div>
+                  <div class="small muted">When enabled (or during a schedule window), the rules on the right apply.</div>
                 </div>
-                <div class="col-md-6"><label class="form-label">Starts at (optional)</label><input type="datetime-local" class="form-control" id="mm-start" value="${toLocalInput(p.schedule_start)}"></div>
-                <div class="col-md-6"><label class="form-label">Ends at (optional)</label><input type="datetime-local" class="form-control" id="mm-end" value="${toLocalInput(p.schedule_end)}"></div>
-                <div class="col-md-6"><label class="form-label">Countdown target</label><input type="datetime-local" class="form-control" id="mm-est" value="${toLocalInput(p.estimated_end || p.schedule_end)}"><div class="form-text">Shown as a live countdown on the maintenance window.</div></div>
+                <div class="col-md-6"><label class="form-label">Starts at <span class="muted">(optional)</span></label><input type="datetime-local" class="form-control" id="mm-start" value="${toLocalInput(p.schedule_start)}"></div>
+                <div class="col-md-6"><label class="form-label">Ends at <span class="muted">(optional)</span></label><input type="datetime-local" class="form-control" id="mm-end" value="${toLocalInput(p.schedule_end)}"></div>
+                <div class="col-md-6"><label class="form-label">Countdown target</label><input type="datetime-local" class="form-control" id="mm-est" value="${toLocalInput(p.estimated_end || p.schedule_end)}"><div class="form-text">Live countdown on the maintenance window. Defaults to “Ends at” if left empty.</div></div>
+                <div class="col-md-6 d-flex align-items-end"><button type="button" class="btn btn-soft w-100" id="mm-clear-sched"><i class="bi bi-x-circle me-1"></i>Clear schedule times</button></div>
                 <div class="col-12"><label class="form-label">Title</label><input class="form-control" id="mm-title" maxlength="120" value="${esc(p.maintenance_title || 'We will be right back')}"></div>
                 <div class="col-12"><label class="form-label">Message to users</label><textarea class="form-control" id="mm-msg" rows="3" maxlength="500">${esc(p.maintenance_message || '')}</textarea><div class="form-text">Reassure them that data is safe. Max 500 characters.</div></div>
               </div>
@@ -379,7 +393,7 @@ views.billing = devBilling;
               </div>
               <div class="form-check form-switch mb-3">
                 <input class="form-check-input" type="checkbox" id="mm-web" ${p.stop_websites !== false ? 'checked' : ''}>
-                <label class="form-check-label" for="mm-web"><b>Websites &amp; public API</b><div class="small muted">Customer sites (e.g. Zanlux) and API keys receive a 503 maintenance response.</div></label>
+                <label class="form-check-label" for="mm-web"><b>Websites &amp; public API</b><div class="small muted">Customer sites (e.g. ZanLux) and API keys receive a 503 maintenance response.</div></label>
               </div>
               <div class="form-check form-switch">
                 <input class="form-check-input" type="checkbox" id="mm-soft" ${p.soft_notice ? 'checked' : ''}>
@@ -403,6 +417,9 @@ views.billing = devBilling;
           </div>
         </div>`;
       $('#rf').onclick = () => load();
+      $('#mm-clear-sched').onclick = () => { $('#mm-start').value = ''; $('#mm-end').value = ''; $('#mm-est').value = ''; };
+      // Keep countdown in sync with end when end changes and countdown is empty or equal to old end
+      $('#mm-end').onchange = () => { if (!$('#mm-est').value && $('#mm-end').value) $('#mm-est').value = $('#mm-end').value; };
       $('#mm-soft').onchange = e => {
         if (e.target.checked) { $('#mm-admins').checked = false; $('#mm-web').checked = false; }
       };
@@ -413,6 +430,16 @@ views.billing = devBilling;
         const stopA = $('#mm-admins').checked;
         const stopW = $('#mm-web').checked;
         const soft = $('#mm-soft').checked;
+        const startIso = readLocal('#mm-start');
+        const endIso = readLocal('#mm-end');
+        let estIso = readLocal('#mm-est');
+        if (!estIso && endIso) estIso = endIso;
+        if (startIso && endIso && Date.parse(endIso) <= Date.parse(startIso)) {
+          return fail(new Error('“Ends at” must be after “Starts at”. Clear the times or fix the window.'));
+        }
+        if (on && !stopA && !stopW && !soft) {
+          return fail(new Error('Choose at least one of: Admins & staff, Websites, or Soft notice — or switch maintenance off.'));
+        }
         if (on && (stopA || stopW) && !(await confirmBox({
           title: 'Enable maintenance?',
           message: 'Users will see a professional maintenance window. <b>They are not logged out</b> and their data stays safe. Developers keep full access.',
@@ -423,9 +450,9 @@ views.billing = devBilling;
           maintenance: on,
           maintenance_title: $('#mm-title').value.trim(),
           maintenance_message: $('#mm-msg').value.trim(),
-          schedule_start: $('#mm-start').value ? new Date($('#mm-start').value).toISOString() : null,
-          schedule_end: $('#mm-end').value ? new Date($('#mm-end').value).toISOString() : null,
-          estimated_end: $('#mm-est').value ? new Date($('#mm-est').value).toISOString() : null,
+          schedule_start: startIso,
+          schedule_end: endIso,
+          estimated_end: estIso,
           stop_admins: stopA,
           stop_websites: stopW,
           soft_notice: soft && !stopA && !stopW
@@ -439,7 +466,7 @@ views.billing = devBilling;
         } catch (e) { fail(e); btn.disabled = false; btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Save maintenance settings'; }
       };
       $('#mm-off').onclick = async () => {
-        if (!(await confirmBox({ title: 'End maintenance now?', message: 'The maintenance window will clear for all users within about 30 seconds.', confirmText: 'End now' }))) return;
+        if (!(await confirmBox({ title: 'End maintenance now?', message: 'The maintenance window will clear for all users within about 30 seconds. Schedule times will also be cleared.', confirmText: 'End now' }))) return;
         try {
           await put('/developer/platform', { maintenance: false, schedule_start: null, schedule_end: null, estimated_end: null, soft_notice: false });
           ok('Maintenance ended');
@@ -450,12 +477,13 @@ views.billing = devBilling;
       $('#mm-preview').onclick = async () => {
         try {
           const mo = await import('../maintenance-overlay.js');
+          const est = readLocal('#mm-est') || readLocal('#mm-end') || new Date(Date.now() + 3600000).toISOString();
           mo.showFromError({
             active: true,
             stop_admins: true,
             title: $('#mm-title').value.trim() || 'We will be right back',
             message: $('#mm-msg').value.trim() || 'Preview of the maintenance window.',
-            estimated_end: $('#mm-est').value ? new Date($('#mm-est').value).toISOString() : new Date(Date.now() + 3600000).toISOString()
+            estimated_end: est
           });
           ok('Preview shown — it will clear on the next status poll, or refresh the page.');
         } catch (e) { fail(e); }
