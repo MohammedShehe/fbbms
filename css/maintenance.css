@@ -1,0 +1,261 @@
+/* ── Platform maintenance overlay ───────────────────────────────────────── */
+.mm-overlay {
+  position: fixed; inset: 0; z-index: 99999;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 20%, #1a2744 0%, #0b1020 55%, #070b14 100%);
+  color: #e8eef8;
+  font-family: Inter, system-ui, sans-serif;
+  overflow: hidden;
+  animation: mm-fade-in .45s ease both;
+}
+.mm-overlay.mm-soft {
+  background: transparent; pointer-events: none;
+  align-items: flex-start; justify-content: center; padding-top: 12px;
+}
+.mm-overlay.mm-soft .mm-card {
+  pointer-events: auto;
+  max-width: min(560px, 96vw);
+  box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  border: 1px solid rgba(255,193,7,.35);
+}
+@keyframes mm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.mm-stars {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+}
+.mm-stars span {
+  position: absolute; width: 2px; height: 2px; border-radius: 50%;
+  background: #fff; opacity: .35;
+  animation: mm-twinkle 3s ease-in-out infinite;
+}
+@keyframes mm-twinkle { 0%,100% { opacity: .2; } 50% { opacity: .7; } }
+
+.mm-card {
+  position: relative; z-index: 2;
+  width: min(520px, 100%);
+  background: linear-gradient(165deg, rgba(22,32,54,.95), rgba(12,18,34,.98));
+  border: 1px solid rgba(120,160,255,.18);
+  border-radius: 20px;
+  padding: 28px 24px 22px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+  text-align: center;
+  animation: mm-rise .55s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes mm-rise { from { transform: translateY(18px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.mm-scene {
+  position: relative;
+  height: 140px;
+  margin: 0 auto 18px;
+  max-width: 360px;
+}
+.mm-ground {
+  position: absolute; left: 5%; right: 5%; bottom: 18px; height: 8px;
+  background: linear-gradient(90deg, transparent, #3d4a2e 10%, #4a5a35 50%, #3d4a2e 90%, transparent);
+  border-radius: 4px;
+  box-shadow: 0 6px 0 #2a3220;
+}
+
+/* Worker 1 – digger with shovel */
+.mm-worker {
+  position: absolute; bottom: 26px; width: 28px; height: 48px;
+  transform-origin: 50% 100%;
+}
+.mm-w1 { left: 18%; animation: mm-dig 1.4s ease-in-out infinite; }
+.mm-w2 { right: 22%; animation: mm-dig 1.4s ease-in-out infinite .35s; }
+@keyframes mm-dig {
+  0%,100% { transform: rotate(0deg) translateY(0); }
+  40% { transform: rotate(-12deg) translateY(2px); }
+  60% { transform: rotate(8deg) translateY(-1px); }
+}
+.mm-body {
+  position: absolute; bottom: 10px; left: 6px; width: 16px; height: 22px;
+  background: #3b82f6; border-radius: 4px 4px 2px 2px;
+}
+.mm-head {
+  position: absolute; bottom: 30px; left: 7px; width: 14px; height: 14px;
+  background: #f5d0a9; border-radius: 50%;
+}
+.mm-hat {
+  position: absolute; bottom: 40px; left: 4px; width: 20px; height: 7px;
+  background: #f59e0b; border-radius: 3px 3px 0 0;
+  box-shadow: 0 -2px 0 #d97706;
+}
+.mm-hat::after {
+  content: ''; position: absolute; left: -3px; right: -3px; bottom: -2px; height: 3px;
+  background: #f59e0b; border-radius: 2px;
+}
+.mm-legs {
+  position: absolute; bottom: 0; left: 6px; width: 16px; height: 12px;
+  background: linear-gradient(90deg, #1e3a5f 45%, transparent 45% 55%, #1e3a5f 55%);
+  border-radius: 0 0 2px 2px;
+}
+.mm-shovel {
+  position: absolute; bottom: 18px; left: 20px; width: 4px; height: 28px;
+  background: #94a3b8; transform-origin: 50% 100%;
+  animation: mm-shovel 1.4s ease-in-out infinite;
+}
+.mm-w2 .mm-shovel { animation-delay: .35s; }
+@keyframes mm-shovel {
+  0%,100% { transform: rotate(-25deg); }
+  50% { transform: rotate(35deg); }
+}
+.mm-shovel::after {
+  content: ''; position: absolute; top: -6px; left: -6px; width: 16px; height: 10px;
+  background: #64748b; border-radius: 2px 2px 8px 8px;
+}
+
+/* Wheelbarrow */
+.mm-wb {
+  position: absolute; bottom: 26px; left: 42%; width: 52px; height: 28px;
+  animation: mm-wb-rock 2.2s ease-in-out infinite;
+}
+@keyframes mm-wb-rock {
+  0%,100% { transform: translateX(0) rotate(0deg); }
+  50% { transform: translateX(8px) rotate(-3deg); }
+}
+.mm-wb-bin {
+  position: absolute; left: 8px; top: 0; width: 34px; height: 16px;
+  background: #f97316; border-radius: 3px 3px 6px 2px;
+  box-shadow: inset 0 -4px 0 #c2410c;
+}
+.mm-wb-bin::before {
+  content: ''; position: absolute; left: 4px; top: 3px; right: 4px; height: 5px;
+  background: #a16207; border-radius: 2px; opacity: .85;
+}
+.mm-wb-leg {
+  position: absolute; bottom: 0; left: 14px; width: 3px; height: 12px; background: #475569;
+  transform: rotate(12deg);
+}
+.mm-wb-leg2 {
+  position: absolute; bottom: 0; left: 28px; width: 3px; height: 12px; background: #475569;
+  transform: rotate(-8deg);
+}
+.mm-wb-wheel {
+  position: absolute; bottom: -2px; left: 0; width: 14px; height: 14px;
+  border: 3px solid #94a3b8; border-radius: 50%;
+  animation: mm-spin 1.1s linear infinite;
+}
+@keyframes mm-spin { to { transform: rotate(360deg); } }
+.mm-wb-handle {
+  position: absolute; right: 0; top: 4px; width: 16px; height: 3px;
+  background: #64748b; transform: rotate(-20deg); transform-origin: left center;
+}
+
+/* Cones */
+.mm-cone {
+  position: absolute; bottom: 26px; width: 0; height: 0;
+  border-left: 7px solid transparent; border-right: 7px solid transparent;
+  border-bottom: 22px solid #f97316;
+  filter: drop-shadow(0 2px 0 #9a3412);
+}
+.mm-cone::after {
+  content: ''; position: absolute; left: -5px; top: 8px; width: 10px; height: 4px;
+  background: #fff; opacity: .9;
+}
+.mm-c1 { left: 8%; animation: mm-bob 2s ease-in-out infinite; }
+.mm-c2 { right: 10%; animation: mm-bob 2s ease-in-out infinite .4s; }
+@keyframes mm-bob {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* Dust particles */
+.mm-dust span {
+  position: absolute; bottom: 30px; width: 4px; height: 4px; border-radius: 50%;
+  background: #a3a38a; opacity: .5;
+  animation: mm-dust 2.4s ease-out infinite;
+}
+.mm-dust span:nth-child(1) { left: 22%; animation-delay: 0s; }
+.mm-dust span:nth-child(2) { left: 28%; animation-delay: .4s; }
+.mm-dust span:nth-child(3) { left: 55%; animation-delay: .8s; }
+.mm-dust span:nth-child(4) { left: 70%; animation-delay: 1.2s; }
+@keyframes mm-dust {
+  0% { transform: translate(0,0) scale(1); opacity: .5; }
+  100% { transform: translate(12px,-28px) scale(.3); opacity: 0; }
+}
+
+.mm-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: 999px;
+  background: rgba(245,158,11,.15); color: #fbbf24;
+  font-size: 12px; font-weight: 600; letter-spacing: .02em;
+  margin-bottom: 10px;
+}
+.mm-title {
+  font-size: clamp(1.25rem, 4vw, 1.55rem);
+  font-weight: 700; margin: 0 0 8px; letter-spacing: -.02em;
+  color: #f1f5f9;
+}
+.mm-msg {
+  font-size: clamp(.9rem, 2.8vw, 1rem);
+  line-height: 1.55; color: #94a3b8; margin: 0 0 16px;
+}
+.mm-safe {
+  display: flex; align-items: flex-start; gap: 10px;
+  text-align: left;
+  background: rgba(34,197,94,.1);
+  border: 1px solid rgba(34,197,94,.25);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  font-size: .85rem; color: #86efac; line-height: 1.45;
+}
+.mm-safe i { font-size: 1.15rem; margin-top: 1px; flex-shrink: 0; color: #4ade80; }
+
+.mm-countdown {
+  display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.mm-cd-unit {
+  min-width: 58px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+  padding: 10px 8px 8px;
+}
+.mm-cd-num {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 1.35rem; font-weight: 700; color: #e2e8f0;
+  line-height: 1;
+}
+.mm-cd-label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .06em;
+  color: #64748b; margin-top: 4px;
+}
+
+.mm-hint {
+  font-size: .78rem; color: #64748b; margin: 0;
+}
+.mm-hint strong { color: #94a3b8; font-weight: 600; }
+
+/* Soft banner variant */
+.mm-banner {
+  width: 100%;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: linear-gradient(90deg, #422006, #1c1917);
+  border: 1px solid #b45309;
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: #fde68a;
+  font-size: .9rem;
+  box-shadow: 0 8px 24px rgba(0,0,0,.35);
+}
+.mm-banner i { font-size: 1.2rem; color: #fbbf24; }
+.mm-banner .mm-banner-msg { flex: 1; min-width: 160px; line-height: 1.35; }
+.mm-banner .mm-banner-cd {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 600; font-size: .85rem; white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .mm-card { padding: 22px 16px 18px; border-radius: 16px; }
+  .mm-scene { height: 120px; }
+  .mm-cd-unit { min-width: 52px; padding: 8px 6px; }
+  .mm-cd-num { font-size: 1.15rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-overlay, .mm-card, .mm-worker, .mm-shovel, .mm-wb, .mm-wb-wheel,
+  .mm-cone, .mm-dust span, .mm-stars span { animation: none !important; }
+}

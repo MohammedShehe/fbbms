@@ -270,7 +270,7 @@ Object.assign(views, {
         <div class="row g-3 mb-3"><div class="col-lg-6"><div class="fb-card h-100"><h3>Platform</h3><div class="card-sub">Counts & services</div><div class="row text-center g-2 mb-3">${[['Businesses', c.businesses], ['Users', c.users], ['Sales', c.sales], ['Products', c.products], ['Customers', c.customers], ['Live sessions', c.active_sessions], ['API req · 24h', c.api_requests_24h], ['AI calls · 24h', c.ai_calls_24h], ['Failed logins · 24h', c.failed_logins_24h]].map(([l, v]) => `<div class="col-4"><div class="fw-bold">${num(v)}</div><div class="small muted">${l}</div></div>`).join('')}</div>
           <div>${svc('Email (SMTP)', s.services.email)}${svc('Image uploads', s.services.images)}${svc('AI provider', s.services.ai)}${svc('JWT secret strong', s.services.jwt_secret_ok, true)}${svc('Scheduler', sc.enabled)}</div>
           <div class="small muted mt-2">Scheduler: ${sc.enabled ? 'running' : 'disabled'} · runs ${sc.runs}${sc.last_run ? ' · last ' + ago(sc.last_run) : ''}${sc.last_error ? ` · <span class="text-danger">last error: ${esc(sc.last_error)}</span>` : ''}</div></div></div>
-        <div class="col-lg-6"><div class="fb-card h-100"><h3>Maintenance mode</h3><div class="card-sub">Pauses all shop access (and the public API) while you update the system.</div>${sw('mm', 'Maintenance mode', s.platform.maintenance)}<label class="form-label">Message shown to users</label><textarea class="form-control" id="mmsg" rows="2" maxlength="300">${esc(s.platform.maintenance_message)}</textarea><button class="btn btn-fb mt-3" id="mms">Save</button></div></div></div>
+        <div class="col-lg-6"><div class="fb-card h-100"><h3>Maintenance mode</h3><div class="card-sub">Quick toggle. For schedule, scope and the animated window, open the <a href="#/dev-maintenance">Maintenance</a> menu.</div>${sw('mm', 'Maintenance mode', s.platform.maintenance)}<label class="form-label">Message shown to users</label><textarea class="form-control" id="mmsg" rows="2" maxlength="300">${esc(s.platform.maintenance_message)}</textarea><button class="btn btn-fb mt-3" id="mms">Save</button></div></div></div>
         <div class="fb-card mb-3"><h3>Recent server errors</h3><div class="card-sub">Last 25 5xx responses (cleared on restart)</div>${s.errors.recent.length ? `<div class="tbl-wrap"><table class="fb-table"><thead><tr><th>When</th><th>Request</th><th>Message</th></tr></thead><tbody>${s.errors.recent.map(e => `<tr><td>${fmtDateTime(e.at)}</td><td><code>${esc(e.method)} ${esc(e.path)}</code></td><td>${esc(e.message)}</td></tr>`).join('')}</tbody></table></div>` : empty('bi-emoji-smile', 'No errors recorded')}</div>
         <div class="fb-card mb-3"><div class="d-flex justify-content-between flex-wrap gap-2 align-items-start"><div><h3>Backups</h3><div class="card-sub">Compressed SQL snapshots of every table.</div></div><button class="btn btn-fb" id="bkr"><i class="bi bi-cloud-arrow-down me-1"></i>Back up now</button></div>
           <div class="row g-2 align-items-end mb-3"><div class="col-12 col-md-4">${sw('be', 'Automatic daily backup', bk.settings.enabled)}</div><div class="col-6 col-md-2"><label class="form-label">At hour (server time)</label><input type="number" min="0" max="23" class="form-control" id="bh" value="${esc(bk.settings.hour)}"></div><div class="col-6 col-md-2"><label class="form-label">Keep newest</label><input type="number" min="1" max="60" class="form-control" id="bn" value="${esc(bk.settings.keep)}"></div><div class="col-12 col-md-2"><button class="btn btn-soft w-100" id="bks">Save</button></div></div>
@@ -325,3 +325,141 @@ views.overview = async function (el, ctx) {
 };
 
 views.billing = devBilling;
+
+/* ---------------- dedicated Maintenance control centre ---------------- */
+  views.maintenance = async function(el, ctx) {
+    el.innerHTML = `<div class="page-head"><div><h1><i class="bi bi-cone-striped me-2"></i>Maintenance</h1><p>Schedule platform maintenance, choose who is paused, and reassure users that their data stays safe.</p></div><button class="btn btn-soft" id="rf"><i class="bi bi-arrow-repeat me-1"></i>Refresh</button></div><div id="o">${skeleton(5, 70)}</div>`;
+    const $ = s => el.querySelector(s);
+    const toLocalInput = iso => {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+    const load = async () => {
+      let p, st;
+      try {
+        p = await get('/developer/platform');
+        st = await get('/developer/platform/status').catch(() => null);
+      } catch (e) { el.querySelector('#o').innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`; return; }
+      const active = st ? st.active : !!p.maintenance;
+      const statusBanner = active
+        ? `<div class="alert alert-warning d-flex align-items-start gap-2"><i class="bi bi-cone-striped fs-4"></i><div><b>Maintenance is currently ACTIVE.</b><div class="small mt-1">${esc(p.maintenance_message || '')}</div>${p.stop_admins ? '<div class="small">Shop users &amp; admins (except Developers) see the maintenance window.</div>' : ''}${p.stop_websites ? '<div class="small">Public websites &amp; API are paused.</div>' : ''}</div></div>`
+        : `<div class="alert alert-success d-flex align-items-start gap-2"><i class="bi bi-check-circle fs-4"></i><div><b>Platform is live.</b> No maintenance window is showing to users.</div></div>`;
+      el.querySelector('#o').innerHTML = `${statusBanner}
+        <div class="row g-3">
+          <div class="col-lg-7">
+            <div class="fb-card">
+              <h3>Schedule &amp; message</h3>
+              <div class="card-sub">Set a window or switch on immediately. Users are never logged out — they only see the maintenance screen until you finish.</div>
+              <div class="row g-3">
+                <div class="col-12">
+                  <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" id="mm-on" ${p.maintenance ? 'checked' : ''}>
+                    <label class="form-check-label fw-semibold" for="mm-on">Maintenance mode enabled</label>
+                  </div>
+                  <div class="small muted">When enabled (or during a schedule window), the rules below apply.</div>
+                </div>
+                <div class="col-md-6"><label class="form-label">Starts at (optional)</label><input type="datetime-local" class="form-control" id="mm-start" value="${toLocalInput(p.schedule_start)}"></div>
+                <div class="col-md-6"><label class="form-label">Ends at (optional)</label><input type="datetime-local" class="form-control" id="mm-end" value="${toLocalInput(p.schedule_end)}"></div>
+                <div class="col-md-6"><label class="form-label">Countdown target</label><input type="datetime-local" class="form-control" id="mm-est" value="${toLocalInput(p.estimated_end || p.schedule_end)}"><div class="form-text">Shown as a live countdown on the maintenance window.</div></div>
+                <div class="col-12"><label class="form-label">Title</label><input class="form-control" id="mm-title" maxlength="120" value="${esc(p.maintenance_title || 'We will be right back')}"></div>
+                <div class="col-12"><label class="form-label">Message to users</label><textarea class="form-control" id="mm-msg" rows="3" maxlength="500">${esc(p.maintenance_message || '')}</textarea><div class="form-text">Reassure them that data is safe. Max 500 characters.</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="fb-card mb-3">
+              <h3>What to pause</h3>
+              <div class="card-sub">Developers always keep full access. Nobody is force-logged-out.</div>
+              <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="mm-admins" ${p.stop_admins !== false ? 'checked' : ''}>
+                <label class="form-check-label" for="mm-admins"><b>Admins &amp; staff</b><div class="small muted">All non-developer users see the full maintenance window and cannot use the app until it ends.</div></label>
+              </div>
+              <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="mm-web" ${p.stop_websites !== false ? 'checked' : ''}>
+                <label class="form-check-label" for="mm-web"><b>Websites &amp; public API</b><div class="small muted">Customer sites (e.g. Zanlux) and API keys receive a 503 maintenance response.</div></label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="mm-soft" ${p.soft_notice ? 'checked' : ''}>
+                <label class="form-check-label" for="mm-soft"><b>Soft notice only</b><div class="small muted">Show a banner but do not block anyone. Useful for planned windows that have not started yet.</div></label>
+              </div>
+            </div>
+            <div class="fb-card">
+              <h3>Data safety</h3>
+              <ul class="small mb-3 ps-3">
+                <li>No automatic logout — sessions stay valid.</li>
+                <li>Business records, sales, stock and uploads are never modified by maintenance mode.</li>
+                <li>Only Developers can change this screen while mode is on.</li>
+                <li>When the window ends (or you switch it off), the overlay clears itself within about 30 seconds.</li>
+              </ul>
+              <div class="d-grid gap-2">
+                <button class="btn btn-fb" id="mm-save"><i class="bi bi-check2 me-1"></i>Save maintenance settings</button>
+                <button class="btn btn-outline-warning" id="mm-preview"><i class="bi bi-eye me-1"></i>Preview window (this browser)</button>
+                <button class="btn btn-soft text-danger" id="mm-off" ${!active && !p.maintenance ? 'disabled' : ''}><i class="bi bi-x-circle me-1"></i>End maintenance now</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      $('#rf').onclick = () => load();
+      $('#mm-soft').onchange = e => {
+        if (e.target.checked) { $('#mm-admins').checked = false; $('#mm-web').checked = false; }
+      };
+      $('#mm-admins').onchange = e => { if (e.target.checked) $('#mm-soft').checked = false; };
+      $('#mm-web').onchange = e => { if (e.target.checked) $('#mm-soft').checked = false; };
+      $('#mm-save').onclick = async () => {
+        const on = $('#mm-on').checked;
+        const stopA = $('#mm-admins').checked;
+        const stopW = $('#mm-web').checked;
+        const soft = $('#mm-soft').checked;
+        if (on && (stopA || stopW) && !(await confirmBox({
+          title: 'Enable maintenance?',
+          message: 'Users will see a professional maintenance window. <b>They are not logged out</b> and their data stays safe. Developers keep full access.',
+          confirmText: 'Save & apply',
+          danger: true
+        }))) return;
+        const body = {
+          maintenance: on,
+          maintenance_title: $('#mm-title').value.trim(),
+          maintenance_message: $('#mm-msg').value.trim(),
+          schedule_start: $('#mm-start').value ? new Date($('#mm-start').value).toISOString() : null,
+          schedule_end: $('#mm-end').value ? new Date($('#mm-end').value).toISOString() : null,
+          estimated_end: $('#mm-est').value ? new Date($('#mm-est').value).toISOString() : null,
+          stop_admins: stopA,
+          stop_websites: stopW,
+          soft_notice: soft && !stopA && !stopW
+        };
+        const btn = $('#mm-save'); btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving…';
+        try {
+          await put('/developer/platform', body);
+          ok(on ? 'Maintenance settings saved — mode is ON' : 'Maintenance settings saved');
+          try { const mo = await import('../maintenance-overlay.js'); mo.check(); } catch (_) {}
+          load();
+        } catch (e) { fail(e); btn.disabled = false; btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Save maintenance settings'; }
+      };
+      $('#mm-off').onclick = async () => {
+        if (!(await confirmBox({ title: 'End maintenance now?', message: 'The maintenance window will clear for all users within about 30 seconds.', confirmText: 'End now' }))) return;
+        try {
+          await put('/developer/platform', { maintenance: false, schedule_start: null, schedule_end: null, estimated_end: null, soft_notice: false });
+          ok('Maintenance ended');
+          try { const mo = await import('../maintenance-overlay.js'); mo.check(); } catch (_) {}
+          load();
+        } catch (e) { fail(e); }
+      };
+      $('#mm-preview').onclick = async () => {
+        try {
+          const mo = await import('../maintenance-overlay.js');
+          mo.showFromError({
+            active: true,
+            stop_admins: true,
+            title: $('#mm-title').value.trim() || 'We will be right back',
+            message: $('#mm-msg').value.trim() || 'Preview of the maintenance window.',
+            estimated_end: $('#mm-est').value ? new Date($('#mm-est').value).toISOString() : new Date(Date.now() + 3600000).toISOString()
+          });
+          ok('Preview shown — it will clear on the next status poll, or refresh the page.');
+        } catch (e) { fail(e); }
+      };
+    };
+    load();
+  }

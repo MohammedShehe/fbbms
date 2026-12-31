@@ -63,6 +63,7 @@ const NAV = [
   { id: 'dev-modules', label: 'Feature modules', icon: 'bi-toggles', dev: true },
   { id: 'dev-api', label: 'API & integrations', icon: 'bi-plug', dev: true },
   { id: 'dev-system', label: 'System & backups', icon: 'bi-hdd-stack-fill', dev: true },
+  { id: 'dev-maintenance', label: 'Maintenance', icon: 'bi-cone-striped', dev: true },
   { id: 'dev-security', label: 'Security & sessions', icon: 'bi-shield-lock-fill', dev: true },
   { id: 'dev-theme', label: 'Platform theme', icon: 'bi-palette-fill', dev: true },
   { id: 'dev-season', label: 'Seasonal themes', icon: 'bi-snow2', dev: true },
@@ -114,7 +115,8 @@ const needsBiz = id => !id.startsWith('dev-');
 (async function boot() {
   try {
     const [profile, theme] = await Promise.all([get('/auth/me'), get('/auth/theme').catch(() => null)]);
-    ctx.profile = profile; ctx.isDev = profile.is_developer; ctx.platformTheme = theme; if (FS && theme) { FS.configure({ name: theme.name || 'FBBMS' }); FS.set(theme.season || 'normal'); }
+    ctx.profile = profile; ctx.isDev = profile.is_developer; window.__fbbms_is_dev = !!profile.is_developer; ctx.platformTheme = theme;
+    try { const mo = await import('./maintenance-overlay.js'); mo.startPolling(); } catch (_) {} if (FS && theme) { FS.configure({ name: theme.name || 'FBBMS' }); FS.set(theme.season || 'normal'); }
     const ids = profile.memberships.map(m => m.business.id);
     if (!ids.includes(session.biz)) session.biz = ids[0] || null;
     if (!ids.length && !ctx.isDev) { document.body.innerHTML = '<div class="auth"><div class="auth-card text-center"><h4>No business assigned</h4><p class="muted">Your account is not linked to any shop yet. Ask your Super Admin or the Developer to add you.</p><button class="btn btn-fb" onclick="localStorage.clear();location.href=\'index.html\'">Sign out</button></div></div>'; return; }

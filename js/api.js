@@ -30,6 +30,10 @@ export async function api(path, { method = 'GET', body, params, auth = true } = 
   }
   if (!res.ok) {
     if (res.status === 401 && auth && session.token) { session.clear(); location.href = 'index.html?expired=1'; }
+    if (res.status === 503 && (data && (data.code === 'MAINTENANCE' || (data.detail && data.detail.active)))) {
+      try { const { showFromError } = await import('./maintenance-overlay.js'); showFromError(data.detail || { message: data.message, active: true, stop_admins: true }); } catch (_) {}
+      throw new ApiError((data && data.message) || 'Maintenance in progress', 503, data && data.detail, true);
+    }
     throw new ApiError((data && data.message) || 'Request failed', res.status, data && data.detail);
   }
   return data;
